@@ -101,5 +101,5 @@ def rank_metrics(covered, m, k):
         f"hit@{k}": float(bool(seen)),
         f"recall@{k}": len(seen) / m,
         f"mrr@{k}": 1 / first if first else 0.0,
-        f"ndcg@{k}": dcg / idcg if idcg else 0.0,
+        f"ndcg@{k}": min(1.0, dcg / idcg) if idcg else 0.0,
     }

@@ -1,5 +1,6 @@
 """Offline tests: no Ollama, no model downloads (embeddings are faked)."""
 import re
+import zlib
 
 import fitz
 import pytest
@@ -13,7 +14,7 @@ def fake_embed(texts, model=None, batch=32):
     for t in texts:
         v = [0.0] * 64
         for w in re.findall(r"\w+", t.lower()):
-            v[hash(w) % 64] += 1.0
+            v[zlib.crc32(w.encode()) % 64] += 1.0
         out.append(v)
     return out
 
@@ -55,7 +56,7 @@ def test_end_to_end_retrieval_modes(tmp_path, monkeypatch):
     make_pdf(corpus / "policy.pdf", [
         "The death benefit is paid to the named beneficiary within thirty days of the claim.",
         "Premiums are payable monthly by direct debit and a grace period of fifteen days applies.",
-        "The company registered office is located in Port Louis and its auditors are appointed yearly.",
+        "The company registered office is located in Springfield and its auditors are appointed yearly.",
         "Investment funds are valued daily and unit prices are published on the website.",
         "Customers may lodge a complaint by email and receive a reply within ten working days.",
     ])

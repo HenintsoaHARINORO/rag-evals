@@ -25,3 +25,5 @@ evals/results/
 *.bak
 *.bak2
 *.npy
+
+tests/*_local.py
