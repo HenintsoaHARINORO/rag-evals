@@ -1,0 +1,27 @@
+# python / env
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+.DS_Store
+.env
+.env.*
+
+# private data: corpus, indexes, real user queries (keep the empty folders)
+data/corpus/*
+data/index/*
+data/traces/*
+!data/**/.gitkeep
+
+# eval sets built from the corpus (questions + verbatim contract excerpts)
+evals/synthetic_qa.jsonl*
+evals/manual_qa.jsonl*
+evals/gen_labels_*.jsonl
+evals/results/
+
+# backups and derived artifacts
+*.bak
+*.bak2
+*.npy
