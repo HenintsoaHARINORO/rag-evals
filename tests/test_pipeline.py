@@ -85,3 +85,14 @@ def test_check_citations_rejects_clause_numbers():
     assert "non_integer_citation:True" in flagged
     fine = {"answerable": True, "answer": "A [1][2] and B [2, 3].", "citations": [1, 2, 3]}
     assert generate.check_citations(fine, 3) == []
+
+def test_normalize_refusal_strips_citations_and_markers():
+    out = {"answerable": False, "answer": "Not stated per month, only per year [2][3].", "citations": [2]}
+    assert generate.normalize_refusal(out) is True
+    assert out["citations"] == [] and "[" not in out["answer"]
+    assert generate.check_citations(out, 5) == []
+
+def test_normalize_refusal_leaves_answers_alone():
+    out = {"answerable": True, "answer": "22 days [1].", "citations": [1]}
+    assert generate.normalize_refusal(out) is False
+    assert out["answer"] == "22 days [1]." and out["citations"] == [1]

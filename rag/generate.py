@@ -52,6 +52,15 @@ def check_citations(out, n_chunks):
         errors.append("inline_not_in_citations")
     return errors
 
+def normalize_refusal(out):
+    """A refusal should carry no citations. Strip stray [n] markers and the citations list.
+    Returns True if anything was changed, so the eval can still see it."""
+    if out["answerable"]:
+        return False
+    cleaned = re.sub(r"\s*\[[\d.,\s]+\]", "", out["answer"])
+    changed = bool(out["citations"]) or cleaned != out["answer"]
+    out["answer"], out["citations"] = cleaned, []
+    return changed
 
 def answer(question, chunks, model=None):
     prompt = load_prompt().replace("{context}", format_context(chunks)).replace("{question}", question)
@@ -59,8 +68,9 @@ def answer(question, chunks, model=None):
     try:
         out = json.loads(raw)
         out.setdefault("citations", [])
+        out["refusal_normalized"] = normalize_refusal(out)
         errors = check_citations(out, len(chunks))
     except (json.JSONDecodeError, KeyError, TypeError):
-        out, errors = {"answerable": False, "answer": raw, "citations": []}, ["invalid_json"]
+        out, errors = {"answerable": False, "answer": raw, "citations": [], "refusal_normalized": False}, ["invalid_json"]
     out["citation_errors"] = errors
     return out
