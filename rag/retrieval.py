@@ -3,6 +3,7 @@ import json
 import re
 
 import numpy as np
+import snowballstemmer
 from rank_bm25 import BM25Okapi
 
 from . import config, ollama_client
@@ -10,8 +11,18 @@ from . import config, ollama_client
 MODES = ("bm25", "dense", "hybrid", "hybrid_rerank", "hybrid_w", "hybrid_w_rerank")
 
 
+_STEM = snowballstemmer.stemmer("english")
+STOPWORDS = {"a", "an", "the", "and", "or", "of", "to", "in", "on", "for", "with", "is", "are", "was", "were",
+             "be", "been", "am", "do", "does", "did", "i", "me", "my", "we", "you", "your", "it", "its", "this",
+             "that", "at", "by", "as", "from", "can", "will", "if", "who", "what", "when", "where", "how",
+             "much", "many", "get", "have", "has"}
+
+
 def tokenize(text):
-    return re.findall(r"\w+", text.lower())
+    """Lowercase, drop question/stop words, stem ('bonuses' -> 'bonus'). Falls back to all words if nothing is left."""
+    words = re.findall(r"\w+", text.lower())
+    kept = [w for w in words if w not in STOPWORDS] or words
+    return _STEM.stemWords(kept)
 
 
 def rrf(rankings, k=config.RRF_K, weights=None):
@@ -25,13 +36,15 @@ def rrf(rankings, k=config.RRF_K, weights=None):
 
 
 class Retriever:
+    _shared_reranker = None
+
     def __init__(self, index_dir=config.INDEX_DIR):
         lines = (index_dir / "chunks.jsonl").read_text(encoding="utf-8").splitlines()
         self.chunks = [json.loads(line) for line in lines if line.strip()]
         self.by_id = {c["chunk_id"]: c for c in self.chunks}
         self.emb = np.load(index_dir / "embeddings.npy")
         self.bm25 = BM25Okapi([tokenize(c["text"]) for c in self.chunks])
-        self._reranker = None
+        self._reranker = Retriever._shared_reranker
         self.last_candidates = {}
 
     def _bm25(self, query, k):
@@ -56,6 +69,7 @@ class Retriever:
                 p.data = p.data.clone().contiguous()
             for b in self._reranker.model.buffers():
                 b.data = b.data.clone().contiguous()
+            Retriever._shared_reranker = self._reranker
         scores = np.asarray(
             self._reranker.predict([(query, self.by_id[c]["text"]) for c in chunk_ids]),
             dtype=np.float32,

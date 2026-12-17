@@ -20,6 +20,7 @@ evals/synthetic_qa.jsonl*
 evals/manual_qa.jsonl*
 evals/gen_labels_*.jsonl
 evals/results/
+evals/*.jsonl
 
 # backups and derived artifacts
 *.bak

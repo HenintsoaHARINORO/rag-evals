@@ -37,8 +37,9 @@ def unsupported_numbers(answer, chunks):
 
 def risk(rec):
     out = rec["output"]
-    return (2 * bool(out.get("citation_errors")) + 2 * (not rec.get("retrieval_complete", True))
-            + 3 * bool(unsupported_numbers(out["answer"], rec["chunks"])) + (out.get("answerable") is False))
+    return (2 * bool(out.get("citation_errors")) + 2 * (rec.get("retrieval_complete") is False)
+            + 3 * bool(unsupported_numbers(out["answer"], rec["chunks"])) + (out.get("answerable") is False)
+            + 3 * (rec.get("type") == "unanswerable" and bool(out.get("answerable"))))   # answered what the corpus cannot
 
 
 def getkey():

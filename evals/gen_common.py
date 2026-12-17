@@ -52,5 +52,6 @@ def format_context(chunks):
 
 def split_of(qid, seed=7):
     """Stable train/dev/test assignment per id (15% / 42.5% / 42.5%): new labels never move old ones."""
-    u = int(hashlib.md5(f"{seed}:{qid}".encode()).hexdigest(), 16) % 10_000 / 10_000
+    base = str(qid).split("@")[0]   # variants of one question (d001@bm25k2) share a split
+    u = int(hashlib.md5(f"{seed}:{base}".encode()).hexdigest(), 16) % 10_000 / 10_000
     return "train" if u < 0.15 else "dev" if u < 0.575 else "test"

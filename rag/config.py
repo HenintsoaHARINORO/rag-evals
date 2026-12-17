@@ -1,5 +1,6 @@
 from pathlib import Path
-
+import os
+os.environ.setdefault("HF_HUB_OFFLINE", "1")
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 CORPUS_DIR = DATA / "corpus"
