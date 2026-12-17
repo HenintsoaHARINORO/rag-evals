@@ -75,3 +75,13 @@ def test_end_to_end_retrieval_modes(tmp_path, monkeypatch):
 
     with pytest.raises(ValueError):
         r.search(q, "nope")
+
+
+def test_check_citations_rejects_clause_numbers():
+    bad = {"answerable": True, "answer": "Managers hold a meeting [3.1].", "citations": [3.1]}
+    errs = generate.check_citations(bad, 5)
+    assert "non_integer_citation:3.1" in errs and "malformed_inline_citation:3.1" in errs
+    flagged = generate.check_citations({"answerable": True, "answer": "A [2].", "citations": [True]}, 3)
+    assert "non_integer_citation:True" in flagged
+    fine = {"answerable": True, "answer": "A [1][2] and B [2, 3].", "citations": [1, 2, 3]}
+    assert generate.check_citations(fine, 3) == []

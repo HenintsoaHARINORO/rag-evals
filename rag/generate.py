@@ -28,8 +28,19 @@ def format_context(chunks):
 def check_citations(out, n_chunks):
     """Return a list of error codes (empty list = citations are structurally valid)."""
     errors = []
-    cites = set(out["citations"])
-    inline = {int(m) for m in re.findall(r"\[(\d+)\]", out["answer"])}
+    cites = set()
+    for c in out["citations"]:
+        if isinstance(c, bool) or not isinstance(c, int):  # e.g. 3.1: a clause number, not a passage number
+            errors.append(f"non_integer_citation:{c}")
+        else:
+            cites.add(c)
+    inline = set()
+    for token in re.findall(r"\[([\d.,\s]+)\]", out["answer"]):  # [1], [1][2] and [1, 2] are fine
+        for part in (p.strip() for p in token.split(",")):
+            if part.isdigit():
+                inline.add(int(part))
+            elif part:
+                errors.append(f"malformed_inline_citation:{part}")
     for c in sorted(cites | inline):
         if not 1 <= c <= n_chunks:
             errors.append(f"invalid_citation_id:{c}")
