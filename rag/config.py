@@ -27,4 +27,4 @@ BM25_WEIGHT = 1.0    # fusion weights for the hybrid_w* modes
 DENSE_WEIGHT = 2.0
 RERANK_WEIGHT = 1.0  # weight of the reranker order when blended with the fused order
 
-PROMPT_VERSION = "answer_v1"
+PROMPT_VERSION = "answer_v2"
