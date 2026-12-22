@@ -9,7 +9,8 @@ from rag import generate, ingest, ollama_client, retrieval
 from rag.retrieval import Retriever, rrf
 
 
-def fake_embed(texts, model=None, batch=32):
+def fake_embed(texts, model=None, batch=32, task=None, provider=None, output_dimensionality=None):
+    # provider-agnostic fake: deterministic bag-of-words vector (includes task prefix effect via text)
     out = []
     for t in texts:
         v = [0.0] * 64

@@ -53,7 +53,7 @@ class Retriever:
         return [(self.chunks[i]["chunk_id"], float(scores[i])) for i in idx]
 
     def _dense(self, query, k):
-        q = np.array(ollama_client.embed(["search_query: " + query])[0], dtype=np.float32)
+        q = np.array(ollama_client.embed([query], task="query")[0], dtype=np.float32)
         q /= np.linalg.norm(q)
         sims = self.emb @ q
         idx = np.argsort(-sims)[:k]
