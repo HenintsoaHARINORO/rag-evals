@@ -4,12 +4,14 @@ os.environ.setdefault("HF_HUB_OFFLINE", "1")
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 CORPUS_DIR = DATA / "corpus"
-INDEX_DIR = DATA / "index"
+INDEX_DIR = DATA / "idx_200_ctx_gemini768"
 TRACES_PATH = DATA / "traces" / "traces.jsonl"
 PROMPT_DIR = Path(__file__).resolve().parent / "prompts"
 
 OLLAMA_URL = "http://localhost:11434"
-EMBED_MODEL = "nomic-embed-text:latest"   # mostly English; see README if your PDFs are French
+EMBED_PROVIDER = "gemini"                  # "ollama" | "gemini"
+EMBED_MODEL = "gemini-embedding-2"         # gemini: gemini-embedding-2; ollama: nomic-embed-text:latest
+EMBED_DIM = 768                            # 768/1536/3072 for gemini-embedding-2 (None = model default)
 GEN_MODEL = "qwen3.5:9b"                  # generator
 JUDGE_MODEL = "gemma4:latest"             # later: judge from a different family (Ch. 5, self-enhancement bias)
 RERANK_MODEL = "cross-encoder/ms-marco-MiniLM-L-6-v2"  # small English cross-encoder (~22M params) # multilingual cross-encoder, runs locally

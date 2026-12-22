@@ -25,7 +25,12 @@ def chunk_words(text, size, overlap):
             break
 
 
-def build_index(corpus_dir, out_dir, size=config.CHUNK_WORDS, overlap=config.CHUNK_OVERLAP):
+def doc_title(pdf_path):
+    """'Employment Agreement_LR_pg2' -> 'Employment Agreement' (page suffix dropped)."""
+    return re.sub(r"_LR_pg\d+$|_pg\d+$", "", Path(pdf_path).stem).replace("_", " ").strip()
+
+
+def build_index(corpus_dir, out_dir, size=config.CHUNK_WORDS, overlap=config.CHUNK_OVERLAP, context=False):
     chunks, empty_pages = [], []
     for pdf in sorted(Path(corpus_dir).glob("*.pdf")):
         for page, text in extract_pages(pdf):
@@ -33,11 +38,13 @@ def build_index(corpus_dir, out_dir, size=config.CHUNK_WORDS, overlap=config.CHU
                 empty_pages.append((pdf.name, page))
                 continue
             for n, piece in enumerate(chunk_words(text, size, overlap)):
+                if context:  # contextual augmentation: the title goes into the indexed text
+                    piece = f"[{doc_title(pdf)}] {piece}"
                 chunks.append({"chunk_id": f"{pdf.stem}-p{page}-c{n}", "source": pdf.name, "page": page, "text": piece})
     if not chunks:
         raise SystemExit(f"No text extracted from {corpus_dir}. Add PDFs (scanned PDFs need OCR / a VLM).")
 
-    embs = np.array(ollama_client.embed(["search_document: " + c["text"] for c in chunks]), dtype=np.float32)
+    embs = np.array(ollama_client.embed([c["text"] for c in chunks], task="document"), dtype=np.float32)
     embs /= np.linalg.norm(embs, axis=1, keepdims=True)
 
     out_dir = Path(out_dir)
@@ -45,8 +52,10 @@ def build_index(corpus_dir, out_dir, size=config.CHUNK_WORDS, overlap=config.CHU
     (out_dir / "chunks.jsonl").write_text("\n".join(json.dumps(c, ensure_ascii=False) for c in chunks) + "\n", encoding="utf-8")
     np.save(out_dir / "embeddings.npy", embs)
     (out_dir / "meta.json").write_text(json.dumps({
-        "chunk_words": size, "overlap": overlap, "embed_model": config.EMBED_MODEL,
-        "n_chunks": len(chunks), "empty_pages": empty_pages,
+        "chunk_words": size, "overlap": overlap,
+        "embed_provider": getattr(config, "EMBED_PROVIDER", "ollama"),
+        "embed_model": config.EMBED_MODEL, "embed_dim": int(embs.shape[1]),
+        "n_chunks": len(chunks), "empty_pages": empty_pages, "context": context,
     }, indent=2))
     return chunks, empty_pages
 
@@ -56,8 +65,9 @@ if __name__ == "__main__":
     ap.add_argument("--chunk-words", type=int, default=config.CHUNK_WORDS)
     ap.add_argument("--overlap", type=int, default=config.CHUNK_OVERLAP)
     ap.add_argument("--out", default=str(config.INDEX_DIR))
+    ap.add_argument("--context", action="store_true", help="prepend the document title to every chunk")
     a = ap.parse_args()
-    chunks, empty = build_index(config.CORPUS_DIR, a.out, a.chunk_words, a.overlap)
+    chunks, empty = build_index(config.CORPUS_DIR, a.out, a.chunk_words, a.overlap, a.context)
     print(f"{len(chunks)} chunks indexed -> {a.out}")
     if empty:
         print(f"WARNING: {len(empty)} pages had no extractable text (scanned?): {empty[:5]}...")

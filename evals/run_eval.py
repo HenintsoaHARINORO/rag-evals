@@ -26,10 +26,11 @@ def install_embed_cache():
     orig, cache = ollama_client.embed, {}
 
     def cached(texts, *a, **kw):
-        if len(texts) == 1 and not a and not kw:
-            if texts[0] not in cache:
-                cache[texts[0]] = orig(texts)
-            return cache[texts[0]]
+        if len(texts) == 1:
+            key = (texts[0], kw.get("task"), kw.get("model"), kw.get("provider"), kw.get("output_dimensionality"))
+            if key not in cache:
+                cache[key] = orig(texts, *a, **kw)
+            return cache[key]
         return orig(texts, *a, **kw)
 
     ollama_client.embed = cached

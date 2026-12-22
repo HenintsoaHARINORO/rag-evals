@@ -9,15 +9,22 @@ retrieval metrics, a chunking grid search, and an LLM judge for generation.
 ```bash
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-ollama pull nomic-embed-text            # plus the generator/judge models named in rag/config.py
+
+# embeddings: gemini-embedding-2 (default). set a key in .env or the environment:
+#   GEMINI_API_KEY=...   (or GEMINI_KEY / GOOGLE_API_KEY)
+# generation/judge still use Ollama (see rag/config.py):
+ollama pull <GEN_MODEL> <JUDGE_MODEL>
 
 # put your own PDFs in data/corpus/ (not tracked), then:
-python -m rag.ingest                    # builds data/index/
+python -m rag.ingest                    # builds data/idx_200_ctx_gemini768/ (default)
 python -m evals.gen_qa                  # synthetic basic + distractor questions
 python -m evals.run_eval --tag baseline # 4 modes x hit/recall/MRR/NDCG
 python -m evals.failures baseline       # which questions each mode misses
 python -m evals.grid --budget-words 1000
 ```
+
+To use the previous local Ollama embeddings instead, set `EMBED_PROVIDER="ollama"` and
+`EMBED_MODEL="nomic-embed-text:latest"` in `rag/config.py` (and pull `nomic-embed-text`), then rebuild the index.
 
 ## Retrieval metrics
 
